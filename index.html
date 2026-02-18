@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>양자도약과 거인 - 대화 시각화</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Apple SD Gothic Neo', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #start-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            color: white;
+        }
+        button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background: white;
+            color: black;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        button:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+<canvas id="visualizer"></canvas>
+
+<div id="start-overlay">
+    <h1>양자도약과 거인: 시각화 경험</h1>
+    <p>이어폰을 착용하고 전체 화면으로 감상하세요.</p>
+    <button onclick="startExperience()">시작하기</button>
+</div>
+
+<script>
+    // --- 1. 데이터 설정 ---
+    // 대본 데이터 (Parts 1~4)
+    const scriptData = [
+        // Part 1
+        { part: "PART 1: QUANTUM LEAP", type: 'me', file: 'q1.mp3', text: "야, 양자도약이라는 게 전자가 에너지를 꿀꺽하고 갑자기 딴 데서 나타나는 거잖아. 그럼 에너지를 100 줬을 때 전자가 그거 다 쓰고 점프하는 거야? 남은 건 어떻게 돼?" },
+        { type: 'you', file: 'a1.mp3', text: "그게 다 쓰는 게 아냐. 전자는 딱 자기 점프할 만큼만 챙기고 나머지는 열로 내뿜거나 다른 빛으로 뱉어버려. 100을 주면 100이 그대로 안 나오고 쪼개져서 나오는 거지." },
+        { type: 'me', file: 'q2.mp3', text: "근데 점프할 때 '중간 과정이 없다'는 게 말이 돼? 우리가 관찰하려고 빛을 쏘는 그 순간에 전자를 툭 쳐서 이동시키는 거 아냐? 빛 말고 딴 걸로 보면 중간 과정이 보일 수도 있잖아." },
+        { type: 'you', file: 'a2.mp3', text: "오, 날카로운데? 사실 뭘로 보든 에너지를 주고받으면 도약은 일어나. 근데 지금 과학은 \"우리가 못 보는 게 아니라, 우주 자체가 그 사이 데이터를 아예 안 만든다\"고 주장하고 있긴 해. 신기하지?" },
+        
+        // Part 2
+        { part: "PART 2: THE GIANT'S VIEW", type: 'me', file: 'q3.mp3', text: "그럼 이렇게 생각해보자. 우리를 먼지처럼 보는 엄청 큰 '거인'이 있다고 쳐. 거인한테는 우리 4시간이 0.1초거든? 사람이 KTX 타고 서울에서 부산 가는 걸 거인이 보면, 그것도 양자도약 아냐?" },
+        { type: 'you', file: 'a3.mp3', text: "거인 눈엔 순간이동처럼 보이겠지! 근데 KTX는 지나가면서 공기도 흔들고 바닥도 뜨겁게 하잖아. 거인이 나중에 돋보기 들고 잘 찾아보면 지나간 흔적을 다 찾을 수 있으니까 양자도약이랑은 좀 다르지." },
+        { type: 'me', file: 'q4.mp3', text: "아니지! 그 거인 기술이 후져서 '사람'보다 작은 건 못 보고, 온도도 100도 단위로만 잴 수 있다고 쳐봐. 그럼 KTX가 남긴 미세한 흔적은 거인한테 그냥 '없는 정보'잖아. 그럼 거인 입장에선 KTX도 완벽한 양자도약이지!" },
+        { type: 'you', file: 'a4.mp3', text: "(헐...) 듣고 보니 그러네? 관찰자가 못 읽어내는 정보는 물리적으로 없는 거나 마찬가지니까. 그 조건이라면 거인 세상의 물리 법칙엔 '인간은 서울에서 부산으로 도약한다'고 적혀 있겠네. 인정!" },
+
+        // Part 3
+        { part: "PART 3: FRACTAL UNIVERSE", type: 'me', file: 'q5.mp3', text: "내 생각엔 우주는 끝없는 프랙탈이야. 우주가 계속 넓어지는 건 거인이 성장하면서 세포 분열하는 거고, 블랙홀은 수명 다한 세포를 폐기 처리하는 구멍인 거지. 어때?" },
+        { type: 'you', file: 'a5.mp3', text: "야, 그건 너무 소설 아냐? 우주 팽창이나 블랙홀은 수학 공식으로 다 설명되는 물리 현상이지, 우리 몸속 생리 현상이랑은 스케일이 다르잖아." },
+        { type: 'me', file: 'q6.mp3', text: "그 공식 자체가 '거인 세포 안'의 법칙이라면? 실제로 우주의 은하들이 얽혀있는 모양이랑 우리 뇌 신경세포(뉴런) 얽힌 모양이랑 사진 찍어보면 소름 돋게 똑같아. 이게 그냥 우연일까?" },
+        { type: 'you', file: 'a6.mp3', text: "와, 그 사진 비유는 좀 세다. 사실 과학계에서도 그 구조적 유사성 때문에 고민이 많거든. 거인의 생리 현상이 우리한테는 절대적인 '물리 법칙'으로 보일 수 있다는 말, 일리가 있어." },
+
+        // Part 4
+        { part: "PART 4: INFINITE LAYERS", type: 'me', file: 'q7.mp3', text: "결국 우리가 아는 과학도 인간 시력(?) 수준에서만 맞는 거 아냐? 전자 안에도 또 다른 세계가 있고, 그게 위아래로 무한히 반복될 것 같아. 우린 그 중간 어디쯤 끼어 있는 거고." },
+        { type: 'you', file: 'a7.mp3', text: "지금 과학은 플랑크 상수라는 선을 딱 그어놓고 \"여기가 끝이야, 더는 안 쪼개져\"라고 말해. 이게 인류가 찾은 우주의 마침표 같은 거지." },
+        { type: 'me', file: 'q8.mp3', text: "그 마침표도 사실 '인간 해상도'가 낮아서 찍힌 거라니까? 거인한테 사람 한 명 에너지가 최소 단위인 것처럼 말이야. 나중에 더 좋은 현미경 나오면 \"야, 예전에 양자도약이라고 했던 거 다 구라였어\" 이럴 수도 있는 거 아냐?" },
+        { type: 'you', file: 'a8.mp3', text: "맞아. 사실 과학에 절대 진리는 없지. 예전엔 지구가 중심인 줄 알았는데 아니었던 것처럼, 양자도약도 나중엔 '정보 부족으로 인한 착시'였다고 밝혀질 수도 있어. 너랑 얘기하다 보니까 우리가 아는 세상이 전부가 아니라는 게 확 느껴진다." }
+    ];
+
+    // --- 2. 캔버스 및 오디오 초기화 ---
+    const canvas = document.getElementById('visualizer');
+    const ctx = canvas.getContext('2d');
+    
+    // 4K 해상도 설정
+    canvas.width = 3840;
+    canvas.height = 2160;
+
+    let currentIndex = 0;
+    let currentPart = 1;
+    let currentSubtitle = "";
+    let currentPartTitleText = "";
+
+    let audioCtx, analyser, dataArray;
+    const audioPlayer = new Audio();
+    let isAudioSetup = false;
+
+    // 시각화 상태 변수들
+    let particles = [];
+    let frame = 0;
+    let electronPos = { x: canvas.width/2, y: canvas.height/2 };
+    let zoomLevel = 1;
+    let fractalRotation = 0;
+
+    // 녹화 관련 변수
+    let mediaRecorder;
+    let recordedChunks = [];
+
+    function startExperience() {
+        document.getElementById('start-overlay').style.display = 'none';
+        
+        if (!isAudioSetup) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+            
+            const source = audioCtx.createMediaElementSource(audioPlayer);
+            source.connect(analyser);
+            analyser.connect(audioCtx.destination);
+
+            // 녹화용 오디오 노드 연결
+            const dest = audioCtx.createMediaStreamDestination();
+            source.connect(dest);
+
+            // 캔버스 스트림 캡처 (60FPS)
+            const canvasStream = canvas.captureStream(60);
+            // 비디오 트랙과 오디오 트랙 합치기
+            const combinedStream = new MediaStream([
+                ...canvasStream.getVideoTracks(),
+                ...dest.stream.getAudioTracks()
+            ]);
+
+            // 미디어 레코더 설정 (고화질)
+            mediaRecorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm; codecs=vp9' });
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+            mediaRecorder.onstop = saveVideo;
+            mediaRecorder.start();
+
+            isAudioSetup = true;
+        }
+
+        // 파티클 초기화
+        for(let i=0; i<200; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2,
+                size: Math.random() * 5 + 2
+            });
+        }
+
+        currentIndex = 0;
+        render();
+        playNext();
+    }
+
+    function playNext() {
+        if (currentIndex >= scriptData.length) {
+            currentSubtitle = "END";
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop(); // 녹화 종료 및 저장 트리거
+            }
+            return;
+        }
+
+        const item = scriptData[currentIndex];
+
+        // 파트 업데이트
+        if (item.part) {
+            currentPartTitleText = item.part;
+            if (currentIndex < 4) currentPart = 1;
+            else if (currentIndex < 8) currentPart = 2;
+            else if (currentIndex < 12) currentPart = 3;
+            else currentPart = 4;
+            
+            // 파트 전환 시 상태 초기화
+            zoomLevel = 1;
+            if(currentPart === 2) zoomLevel = 20; // 2부는 줌아웃 시작
+        }
+
+        // 자막 텍스트 업데이트
+        currentSubtitle = item.text;
+
+        // 오디오 재생
+        audioPlayer.src = item.file;
+        audioPlayer.play().catch(console.error);
+        audioPlayer.onended = handleAudioEnded;
+    }
+
+    function handleAudioEnded() {
+        currentSubtitle = ""; // 오디오 끝나면 자막 숨김 (선택사항)
+        const currentItem = scriptData[currentIndex];
+        currentIndex++;
+
+        if (currentIndex >= scriptData.length) {
+            playNext(); // 종료 처리 호출
+            return;
+        }
+
+        const nextItem = scriptData[currentIndex];
+        let delay = 1000;
+        if (currentItem.type === 'me' && nextItem.type === 'you') {
+            delay = 3000;
+        }
+        setTimeout(playNext, delay);
+    }
+
+    function saveVideo() {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quantum_dialogue_4k.webm';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // --- 3. 렌더링 루프 ---
+    function render() {
+        requestAnimationFrame(render);
+        frame++;
+
+        // 오디오 데이터 가져오기
+        let audioVal = 0;
+        if (isAudioSetup) {
+            analyser.getByteFrequencyData(dataArray);
+            // 평균 볼륨 계산
+            let sum = 0;
+            for(let i=0; i<dataArray.length; i++) sum += dataArray[i];
+            audioVal = sum / dataArray.length; // 0 ~ 255
+        }
+        const intensity = audioVal / 255; // 0.0 ~ 1.0
+
+        // 배경 클리어 (잔상 효과를 위해 투명도 사용)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const currentItem = scriptData[currentIndex] || {};
+        const isMe = currentItem.type === 'me';
+        const isYou = currentItem.type === 'you';
+
+        ctx.save();
+
+        // --- PART 1: 양자도약 (점, 불연속, 노이즈) ---
+        if (currentPart === 1) {
+            // 중앙 전자
+            ctx.shadowBlur = 20 + intensity * 50;
+            ctx.shadowColor = isMe ? '#0f3460' : '#e94560';
+            ctx.fillStyle = '#fff';
+            
+            // 답변자(You)일 때 위치 점프 (양자도약)
+            if (isYou && Math.random() < 0.05 * intensity) {
+                electronPos.x = Math.random() * canvas.width;
+                electronPos.y = Math.random() * canvas.height;
+                // 잔상 파티클 생성
+                for(let i=0; i<10; i++) {
+                    particles.push({
+                        x: electronPos.x, y: electronPos.y,
+                        vx: (Math.random()-0.5)*10, vy: (Math.random()-0.5)*10,
+                        size: 2, life: 1.0
+                    });
+                }
+            }
+
+            // 질문자(Me)일 때 에너지 라인 발사
+            if (isMe && intensity > 0.1) {
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.lineTo(electronPos.x, electronPos.y);
+                ctx.strokeStyle = `rgba(15, 52, 96, ${intensity})`;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // 전자 그리기
+            ctx.beginPath();
+            ctx.arc(electronPos.x, electronPos.y, 10 + intensity * 20, 0, Math.PI*2);
+            ctx.fill();
+
+            // 노이즈 효과 (반박 시)
+            if (currentIndex === 2 || currentIndex === 3) {
+                ctx.fillStyle = `rgba(255,255,255,${Math.random()*0.1})`;
+                ctx.fillRect(electronPos.x - 50, electronPos.y - 50, 100, 100);
+            }
+        }
+
+        // --- PART 2: 거인의 시선 (줌아웃, 픽셀화) ---
+        else if (currentPart === 2) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // 줌 효과
+            if (isMe) zoomLevel = Math.max(0.1, zoomLevel * 0.99); // 줌아웃
+            
+            ctx.translate(centerX, centerY);
+            ctx.scale(zoomLevel, zoomLevel);
+            ctx.translate(-centerX, -centerY);
+
+            // KTX (움직이는 점들)
+            ctx.fillStyle = '#e94560';
+            for(let i=0; i<50; i++) {
+                let x = (frame * 10 + i * 100) % canvas.width;
+                let y = centerY + Math.sin(frame * 0.05 + i) * 50;
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI*2);
+                ctx.fill();
+                
+                // 흔적 (답변자일 때)
+                if (isYou && intensity > 0.1) {
+                    ctx.strokeStyle = 'rgba(233, 69, 96, 0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(x - 100, y);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                }
+            }
+
+            // 픽셀화/해상도 저하 효과 (반박 시)
+            if (currentIndex >= 6) {
+                ctx.imageSmoothingEnabled = false;
+                // 간단한 모자이크 효과 흉내 (전체 화면에 그리드)
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                for(let x=0; x<canvas.width; x+=100) {
+                    ctx.fillRect(x, 0, 2, canvas.height);
+                }
+            }
+        }
+
+        // --- PART 3: 프랙탈 (줌인, 자기유사성) ---
+        else if (currentPart === 3) {
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            // 줌인
+            if (isMe) zoomLevel *= 1.01;
+            
+            ctx.translate(cx, cy);
+            ctx.scale(zoomLevel % 10 + 1, zoomLevel % 10 + 1); // 무한 루프 느낌
+            ctx.rotate(frame * 0.001);
+
+            // 프랙탈 패턴 (재귀적 원)
+            drawFractal(0, 0, 300, 0);
+
+            // 블랙홀/세포 사멸 (답변자)
+            if (isYou && intensity > 0.2) {
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(0, 0, 100 * intensity, 0, Math.PI*2);
+                ctx.fill();
+                ctx.strokeStyle = 'red';
+                ctx.stroke();
+            }
+        }
+
+        // --- PART 4: 무한과 한계 ---
+        else if (currentPart === 4) {
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            // 물음표 (질문자)
+            if (isMe) {
+                ctx.font = `${200 + intensity * 100}px Arial`;
+                ctx.fillStyle = 'white';
+                ctx.textAlign = 'center';
+                ctx.fillText("?", cx + Math.sin(frame*0.1)*20, cy);
+            }
+
+            // 무한대 기호 (마지막)
+            if (currentIndex === 7) { // 마지막 답변
+                ctx.strokeStyle = `hsl(${frame % 360}, 70%, 50%)`;
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                for (let t = 0; t < Math.PI * 2; t += 0.1) {
+                    let scale = 300 + intensity * 50;
+                    let x = cx + (scale * Math.cos(t)) / (1 + Math.sin(t)**2);
+                    let y = cy + (scale * Math.cos(t) * Math.sin(t)) / (1 + Math.sin(t)**2);
+                    if (t===0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            } else {
+                // 배경 왜곡
+                drawFractal(cx, cy, 100, frame * 0.01);
+            }
+        }
+
+        // --- UI 텍스트 그리기 (Canvas) ---
+        drawUI(ctx);
+
+        ctx.restore();
+
+        // 파티클 업데이트 (공통)
+        updateParticles();
+    }
+
+    function drawUI(ctx) {
+        // 파트 제목 (좌측 상단)
+        if (currentPartTitleText) {
+            ctx.font = 'bold 60px "Apple SD Gothic Neo", sans-serif';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.textAlign = 'left';
+            ctx.fillText(currentPartTitleText, 50, 100);
+        }
+
+        // 자막 (하단 중앙)
+        if (currentSubtitle) {
+            ctx.font = '50px "Apple SD Gothic Neo", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            
+            const x = canvas.width / 2;
+            const y = canvas.height - 100;
+            const maxWidth = canvas.width * 0.8;
+            const lineHeight = 70;
+
+            // 자막 배경 (가독성)
+            // 텍스트 줄바꿈 계산을 위해 drawWrappedText 로직을 먼저 수행하거나 간단히 처리
+            // 여기서는 텍스트 그림자 효과로 가독성 확보
+            ctx.shadowColor = "black";
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "black";
+            ctx.fillStyle = "white";
+
+            drawWrappedText(ctx, currentSubtitle, x, y, maxWidth, lineHeight, true);
+            ctx.shadowBlur = 0; // 초기화
+            drawWrappedText(ctx, currentSubtitle, x, y, maxWidth, lineHeight, false);
+        }
+    }
+
+    function drawFractal(x, y, size, angle) {
+        if (size < 10) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.beginPath();
+        ctx.arc(0, 0, size, 0, Math.PI*2);
+        ctx.stroke();
+        
+        // 재귀 호출
+        drawFractal(size, 0, size * 0.5, angle + 1);
+        drawFractal(-size, 0, size * 0.5, angle - 1);
+        drawFractal(0, size, size * 0.5, angle + 0.5);
+        ctx.restore();
+    }
+
+    function updateParticles() {
+        for(let i=particles.length-1; i>=0; i--) {
+            let p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.life) p.life -= 0.05;
+            
+            ctx.fillStyle = `rgba(255,255,255,${p.life || 0.5})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+            ctx.fill();
+
+            if (p.life && p.life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, stroke) {
+        const words = text.split(' ');
+        let line = '';
+        // 아래에서 위로 쌓기 위해 줄 계산 필요하지만, 간단히 위에서 아래로 그리되 위치 조정
+        // 여기서는 간단히 한 줄씩 그립니다.
+        let lines = [];
+        for(let n = 0; n < words.length; n++) {
+            const testLine = line + words[n] + ' ';
+            const metrics = ctx.measureText(testLine);
+            const testWidth = metrics.width;
+            if (testWidth > maxWidth && n > 0) {
+                lines.push(line);
+                line = words[n] + ' ';
+            } else {
+                line = testLine;
+            }
+        }
+        lines.push(line);
+
+        // 하단 기준 정렬이므로 y값을 조정
+        let startY = y - (lines.length - 1) * lineHeight;
+        for(let i = 0; i < lines.length; i++) {
+            if(stroke) ctx.strokeText(lines[i], x, startY + (i * lineHeight));
+            else ctx.fillText(lines[i], x, startY + (i * lineHeight));
+        }
+    }
+</script>
+
+</body>
+</html>
